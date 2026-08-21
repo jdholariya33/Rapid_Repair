@@ -1,0 +1,57 @@
+// DAX Metrics and Measures for Rapid Repair Power BI Dashboard
+// Mapped to the PostgreSQL and Analytics data structures
+
+// 1. Total Cumulative Revenue (Base + Convenience + Parts - Discounts)
+TotalRevenue = 
+SUMX(
+    'transactions',
+    'transactions'[amount]
+)
+
+// 2. Completed Jobs Count
+CompletedJobs = 
+CALCULATE(
+    COUNT('service_requests'[id]),
+    'service_requests'[status] = "COMPLETED"
+)
+
+// 3. Cancelled Jobs Count
+CancelledJobs = 
+CALCULATE(
+    COUNT('service_requests'[id]),
+    'service_requests'[status] = "CANCELLED"
+)
+
+// 4. Request Conversion Rate (Percentage of dispatched requests successfully completed)
+ConversionRate = 
+DIVIDE(
+    [CompletedJobs],
+    COUNT('service_requests'[id]),
+    0
+)
+
+// 5. Cancel Ratio
+CancelRatio = 
+DIVIDE(
+    [CancelledJobs],
+    COUNT('service_requests'[id]),
+    0
+)
+
+// 6. Average Job Duration (Minutes)
+AvgJobDurationMin = 
+AVERAGEX(
+    FILTER(
+        'service_requests',
+        NOT(ISBLANK('service_requests'[completed_at])) && NOT(ISBLANK('service_requests'[started_at]))
+    ),
+    DATEDIFF(
+        'service_requests'[started_at],
+        'service_requests'[completed_at],
+        MINUTE
+    )
+)
+
+// 7. Dynamic Worker Rating Average
+AverageWorkerRating = 
+AVERAGE('worker_profiles'[rating])
