@@ -8,10 +8,27 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
-    <script type="module" crossorigin src="./assets/index-CbkP_RhL.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-_mUiUcBf.css">
+    <script type="module" crossorigin src="./assets/index.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index.css">
   </head>
   <body class="bg-obsidian text-white antialiased font-body">
     <div id="root"></div>
+    <script>
+      // Fallback for when opened via VS Code Live Server instead of Vite Dev Server
+      window.addEventListener('error', function(e) {
+        if (e.message && (e.message.includes('Unexpected token') || e.message.includes('Failed to resolve module') || e.message.includes('main.jsx'))) {
+          console.warn("Live Server detected on unbundled Vite source file. Redirecting to compiled build in dist/index.html...");
+          window.location.replace('./dist/index.html' + window.location.hash);
+        }
+      });
+      setTimeout(function() {
+        var root = document.getElementById('root');
+        if (root && (!root.children || root.children.length === 0) && window.location.port !== '5173') {
+          console.warn("Vite Dev Server not detected. Redirecting to compiled dist build...");
+          window.location.replace('./dist/index.html' + window.location.hash);
+        }
+      }, 500);
+    </script>
   </body>
 </html>
+

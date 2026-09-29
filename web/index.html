@@ -12,5 +12,22 @@
   <body class="bg-obsidian text-white antialiased font-body">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <script>
+      // Fallback for when opened via VS Code Live Server instead of Vite Dev Server
+      window.addEventListener('error', function(e) {
+        if (e.message && (e.message.includes('Unexpected token') || e.message.includes('Failed to resolve module') || e.message.includes('main.jsx'))) {
+          console.warn("Live Server detected on unbundled Vite source file. Redirecting to compiled build in dist/index.html...");
+          window.location.replace('./dist/index.html' + window.location.hash);
+        }
+      });
+      setTimeout(function() {
+        var root = document.getElementById('root');
+        if (root && (!root.children || root.children.length === 0) && window.location.port !== '5173') {
+          console.warn("Vite Dev Server not detected. Redirecting to compiled dist build...");
+          window.location.replace('./dist/index.html' + window.location.hash);
+        }
+      }, 500);
+    </script>
   </body>
 </html>
+

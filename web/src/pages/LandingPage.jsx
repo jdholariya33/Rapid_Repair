@@ -1,12 +1,30 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   Wrench, ArrowRight, Zap, Shield, Clock, Droplet, 
-  Sparkles, Fan, Sofa, TreePine, ChevronDown, CheckCircle2, ChevronRight, HelpCircle, X
+  Sparkles, Fan, Sofa, TreePine, ChevronDown, CheckCircle2, ChevronRight, HelpCircle, X, ExternalLink
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 
 const LandingPage = () => {
   const navigate = useNavigate();
+  const [currentUser, setCurrentUser] = useState(null);
+  const [workerStatus, setWorkerStatus] = useState(null); // 'DOCUMENTS_PENDING' | 'VERIFICATION_PENDING' | 'APPROVED'
+  
+  // Check user session without aggressive auto-redirect
+  useEffect(() => {
+    const userSession = sessionStorage.getItem('current_user');
+    if (userSession) {
+      const user = JSON.parse(userSession);
+      setCurrentUser(user);
+
+      if (user.role === 'WORKER') {
+        const localUsers = JSON.parse(localStorage.getItem('rapid_repair_users') || '[]');
+        const matched = localUsers.find(u => u.email?.toLowerCase() === user.email?.toLowerCase());
+        const status = matched?.workerStatus || user.workerStatus || 'DOCUMENTS_PENDING';
+        setWorkerStatus(status);
+      }
+    }
+  }, []);
   
   // Dynamic rotating texts state
   const rotatingPhrases = [
@@ -126,9 +144,44 @@ const LandingPage = () => {
     <div className="min-h-screen bg-obsidian text-white flex flex-col font-body select-none">
       
       {/* ---------------------------------------------------- */}
+      {/* CONDITIONAL TOP BANNER FOR LOGGED-IN WORKERS */}
+      {/* ---------------------------------------------------- */}
+      {currentUser?.role === 'WORKER' && workerStatus === 'VERIFICATION_PENDING' && (
+        <div className="bg-gradient-to-r from-orange-950 via-charcoal to-orange-950 border-b border-orange-500/40 px-6 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs shadow-lg animate-fade-in z-50">
+          <div className="flex items-center gap-2 text-orange-400">
+            <span className="w-2 h-2 rounded-full bg-orange-400 animate-ping"></span>
+            <span className="font-bold">⏳ Verification Status:</span>
+            <span className="text-zinc-300">Your documents are under review by our compliance desk.</span>
+          </div>
+          <button
+            onClick={() => navigate('/worker-verification')}
+            className="bg-orange-600 hover:bg-orange-500 text-white px-4 py-1 rounded-lg font-bold text-xs transition flex items-center gap-1 shadow-md shrink-0"
+          >
+            Go to Verification Hub <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {currentUser?.role === 'WORKER' && workerStatus === 'DOCUMENTS_PENDING' && (
+        <div className="bg-gradient-to-r from-red-950 via-charcoal to-red-950 border-b border-red-500/40 px-6 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs shadow-lg animate-fade-in z-50">
+          <div className="flex items-center gap-2 text-red-400">
+            <span className="w-2 h-2 rounded-full bg-red-400 animate-ping"></span>
+            <span className="font-bold">⚠️ Action Required:</span>
+            <span className="text-zinc-300">Complete your KYC document submission to activate job dispatches.</span>
+          </div>
+          <button
+            onClick={() => navigate('/worker-documents')}
+            className="bg-crimson hover:bg-crimson-light text-white px-4 py-1 rounded-lg font-bold text-xs transition flex items-center gap-1 shadow-crimson-glow shrink-0"
+          >
+            Upload Documents Now <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* ---------------------------------------------------- */}
       {/* HEADER SECTION */}
       {/* ---------------------------------------------------- */}
-      <header className="border-b border-zinc-900 bg-charcoal/80 backdrop-blur-md sticky top-0 z-50 px-6 py-4 flex justify-between items-center">
+      <header className="border-b border-zinc-900 bg-charcoal/80 backdrop-blur-md sticky top-0 z-40 px-6 py-4 flex justify-between items-center">
         <div className="flex items-center gap-2 cursor-pointer" onClick={() => setShowBrandingModal(true)}>
           {/* Custom logo layout */}
           <div className="bg-crimson/10 border border-crimson/30 w-8 h-8 rounded-lg flex items-center justify-center shadow-crimson-glow">
@@ -136,19 +189,63 @@ const LandingPage = () => {
           </div>
           <span className="font-header font-extrabold text-lg tracking-wider text-white">RAPID REPAIR</span>
         </div>
-        <div className="flex items-center gap-4">
-          <button 
-            onClick={() => navigate('/login')} 
-            className="text-xs font-bold text-zinc-400 hover:text-white transition duration-200 hover:scale-95 px-3 py-2"
-          >
-            Sign In
-          </button>
-          <button 
-            onClick={() => navigate('/signup')} 
-            className="bg-crimson border border-crimson-light text-white text-xs font-bold py-2 px-5 rounded-lg hover:scale-105 active:scale-95 transition-all duration-300 shadow-crimson-glow hover:shadow-crimson-light/40"
-          >
-            Register
-          </button>
+
+        <div className="flex items-center gap-3">
+          {currentUser ? (
+            currentUser.role === 'ADMIN' ? (
+              <button 
+                onClick={() => navigate('/admin')} 
+                className="bg-crimson border border-crimson-light text-white text-xs font-bold py-2 px-5 rounded-lg hover:scale-105 active:scale-95 transition-all duration-300 shadow-crimson-glow hover:shadow-crimson-light/40"
+              >
+                Admin Panel
+              </button>
+            ) : currentUser.role === 'WORKER' ? (
+              workerStatus === 'VERIFICATION_PENDING' ? (
+                <button 
+                  onClick={() => navigate('/worker-verification')} 
+                  className="bg-orange-600/20 border border-orange-500/60 text-orange-400 hover:bg-orange-600 hover:text-white text-xs font-bold py-2 px-4 rounded-xl transition flex items-center gap-1.5 shadow-[0_0_15px_rgba(255,140,0,0.25)]"
+                >
+                  <Clock className="w-3.5 h-3.5 animate-spin" /> Verification Hub
+                </button>
+              ) : workerStatus === 'DOCUMENTS_PENDING' ? (
+                <button 
+                  onClick={() => navigate('/worker-documents')} 
+                  className="bg-crimson border border-crimson-light text-white text-xs font-bold py-2 px-4 rounded-xl hover:scale-105 active:scale-95 transition shadow-crimson-glow"
+                >
+                  Complete Documents
+                </button>
+              ) : (
+                <button 
+                  onClick={() => navigate('/worker-dashboard')} 
+                  className="bg-crimson border border-crimson-light text-white text-xs font-bold py-2 px-5 rounded-lg hover:scale-105 active:scale-95 transition-all duration-300 shadow-crimson-glow hover:shadow-crimson-light/40"
+                >
+                  Worker Dashboard
+                </button>
+              )
+            ) : (
+              <button 
+                onClick={() => navigate('/dashboard')} 
+                className="bg-crimson border border-crimson-light text-white text-xs font-bold py-2 px-5 rounded-lg hover:scale-105 active:scale-95 transition-all duration-300 shadow-crimson-glow hover:shadow-crimson-light/40"
+              >
+                Customer Dashboard
+              </button>
+            )
+          ) : (
+            <>
+              <button 
+                onClick={() => navigate('/login')} 
+                className="text-xs font-bold text-zinc-400 hover:text-white transition duration-200 hover:scale-95 px-3 py-2"
+              >
+                Sign In
+              </button>
+              <button 
+                onClick={() => navigate('/signup')} 
+                className="bg-crimson border border-crimson-light text-white text-xs font-bold py-2 px-5 rounded-lg hover:scale-105 active:scale-95 transition-all duration-300 shadow-crimson-glow hover:shadow-crimson-light/40"
+              >
+                Register
+              </button>
+            </>
+          )}
         </div>
       </header>
 

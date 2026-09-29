@@ -1,0 +1,12 @@
+{
+  "name": "rapid-repair-root",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rapid Repair On-Demand Home Services Platform Workspace",
+  "scripts": {
+    "dev": "npm --prefix web run dev",
+    "build": "npm --prefix web run build",
+    "start": "npm --prefix server start",
+    "server": "npm --prefix server dev"
+  }
+}

@@ -88,3 +88,11 @@
 .animate-slide-up-fade {
   animation: slide-up-fade 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* Leaflet High-Def Dark Cyberpunk Map Shader (Applied strictly once to tile images) */
+.leaflet-theme-dark .leaflet-tile-pane img.leaflet-tile {
+  filter: invert(100%) hue-rotate(180deg) brightness(85%) contrast(120%) saturate(0.8) !important;
+}
+
+
+

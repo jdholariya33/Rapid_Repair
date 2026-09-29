@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { 
   Wrench, Eye, EyeOff, User, Mail, Phone, Lock, 
@@ -17,7 +17,22 @@ const SignUpPage = () => {
     const userSession = sessionStorage.getItem('current_user');
     if (userSession) {
       const user = JSON.parse(userSession);
-      navigate(user.role === 'WORKER' ? '/worker-dashboard' : '/dashboard');
+      if (user.role === 'ADMIN') {
+        navigate('/admin');
+      } else if (user.role === 'WORKER') {
+        const localUsers = JSON.parse(localStorage.getItem('rapid_repair_users') || '[]');
+        const matched = localUsers.find(u => u.email?.toLowerCase() === user.email?.toLowerCase());
+        const status = matched?.workerStatus || user.workerStatus || 'DOCUMENTS_PENDING';
+        if (status === 'DOCUMENTS_PENDING') {
+          navigate('/worker-documents');
+        } else if (status === 'VERIFICATION_PENDING') {
+          navigate('/worker-verification');
+        } else {
+          navigate('/worker-dashboard');
+        }
+      } else {
+        navigate('/dashboard');
+      }
     }
   }, [navigate]);
 
@@ -118,25 +133,43 @@ const SignUpPage = () => {
     if (otpVerifyInput === mockVerificationCode) {
       setShowOtpOverlay(false);
 
-      // Persist user details locally inside browser localStorage as a fallback database cache
+      const initialWorkerStatus = activeRole === 'WORKER' ? 'DOCUMENTS_PENDING' : null;
+
+      // Persist user details locally inside browser localStorage
       const localUsers = JSON.parse(localStorage.getItem('rapid_repair_users') || '[]');
-      const userExists = localUsers.some(u => u.email.toLowerCase() === email.toLowerCase());
-      if (!userExists) {
-        localUsers.push({
-          fullName,
-          email,
-          phone,
-          password,
-          role: activeRole,
-          homeAddress: fullAddress,
-          shopAddress: hasShop ? shopAddress : ''
-        });
-        localStorage.setItem('rapid_repair_users', JSON.stringify(localUsers));
+      const userIndex = localUsers.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
+      
+      const newUserData = {
+        fullName,
+        email,
+        phone,
+        password,
+        role: activeRole,
+        workerStatus: initialWorkerStatus,
+        homeAddress: fullAddress,
+        shopAddress: hasShop ? shopAddress : '',
+        serviceCategory: serviceCategory || 'Electrical Specialist'
+      };
+
+      if (userIndex >= 0) {
+        localUsers[userIndex] = { ...localUsers[userIndex], ...newUserData };
+      } else {
+        localUsers.push(newUserData);
       }
+      localStorage.setItem('rapid_repair_users', JSON.stringify(localUsers));
+
+      const sessionObj = { 
+        fullName, 
+        email, 
+        role: activeRole,
+        workerStatus: initialWorkerStatus,
+        homeAddress: fullAddress
+      };
+      sessionStorage.setItem('current_user', JSON.stringify(sessionObj));
 
       try {
         // POST to backend API database
-        const res = await fetch('http://127.0.0.1:4000/api/auth/register', {
+        await fetch('http://127.0.0.1:4000/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -149,21 +182,14 @@ const SignUpPage = () => {
             shopAddress: hasShop ? shopAddress : ''
           })
         });
-        const data = await res.json();
-        if (res.ok && data.status === 'success') {
-          sessionStorage.setItem('current_user', JSON.stringify({ fullName: data.user.full_name || fullName, email, role: activeRole }));
-          alert("Email Verified. Account created successfully inside PostgreSQL database.");
-          navigate(activeRole === 'WORKER' ? '/pending' : '/dashboard');
-        } else {
-          // If server rejects but local user is cached, allow moving forward
-          sessionStorage.setItem('current_user', JSON.stringify({ fullName, email, role: activeRole }));
-          alert("Account registered. Directing you to your portal dashboard.");
-          navigate(activeRole === 'WORKER' ? '/pending' : '/dashboard');
-        }
       } catch (err) {
-        sessionStorage.setItem('current_user', JSON.stringify({ fullName, email, role: activeRole }));
-        alert("Offline Fallback: Email Verified. Account created in local storage.");
-        navigate(activeRole === 'WORKER' ? '/pending' : '/dashboard');
+        // Fallback silently
+      }
+
+      if (activeRole === 'WORKER') {
+        navigate('/worker-documents');
+      } else {
+        navigate('/dashboard');
       }
     } else {
       alert("Invalid verification code. Please enter the correct OTP code sent to your email.");
